@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&family=Noto+Sans+SC:wght@300;400;700&display=swap');
+
+    :root {
+        --school-blue: #A5C9CA;
+        --school-white: #F7FBFC;
+        --text-dark: #395B64;
+        --handwriting: 'Zhi Mang Xing', cursive;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #ECECEC;
+        font-family: 'Noto Sans SC', sans-serif;
+        min-height: 100vh;
+    }
+
+    /* 初始弹窗 */
+    #setup-overlay {
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.8);
+        z-index: 2000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .setup-card {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        text-align: center;
+        width: 100%;
+        max-width: 320px;
+    }
+
+    .setup-card input {
+        width: 100%;
+        padding: 12px;
+        margin: 15px 0;
+        border: 1px solid var(--school-blue);
+        border-radius: 8px;
+        outline: none;
+    }
+
+    #container {
+        width: 95vw;
+        max-width: 450px;
+        height: 85vh;
+        max-height: 700px;
+        background: var(--school-white);
+        border: 4px solid #fff;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        position: relative;
+        overflow: hidden;
+        color: var(--text-dark);
+    }
+
+    .scene {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .active { display: flex; }
+
+    .header {
+        font-size: 14px;
+        border-bottom: 1px solid var(--school-blue);
+        padding-bottom: 5px;
+        margin-bottom: 20px;
+        width: 100%;
+        text-align: center;
+        letter-spacing: 2px;
+    }
+
+    #wallet-svg {
+        width: 60%;
+        max-width: 220px;
+        cursor: pointer;
+        transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        margin-top: 50px;
+    }
+    #wallet-svg:hover { transform: scale(1.05) rotate(2deg); }
+
+    #items-layer {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
+
+    .scatter-item {
+        position: absolute;
+        pointer-events: auto;
+        cursor: pointer;
+        opacity: 0;
+        transition: all 0.6s ease;
+        filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.1));
+    }
+
+    #detail-overlay {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(255,255,255,0.95);
+        z-index: 100;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        padding: 30px 20px;
+    }
+
+    .detail-view { width: 80%; max-width: 280px; margin-bottom: 20px; }
+    .thought-bubble {
+        background: #fff;
+        border: 1px solid var(--school-blue);
+        padding: 15px;
+        border-radius: 10px;
+        font-size: 13px;
+        line-height: 1.6;
+        position: relative;
+    }
+
+    .note {
+        font-family: var(--handwriting);
+        color: #587E76;
+        font-size: 18px;
+        margin-top: 10px;
+        text-align: right;
+    }
+
+    #theater {
+        background: #fff;
+        padding: 20px;
+        font-size: 14px;
+        line-height: 2;
+        overflow-y: auto;
+        text-align: justify;
+    }
+
+    .typing::after { content: '|'; animation: blink 0.7s infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* 按钮置顶强化 */
+    .final-btn {
+        background: var(--school-blue);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 25px;
+        cursor: pointer;
+        margin-top: 15px;
+        z-index: 500 !important;
+        position: relative;
+        font-weight: bold;
+        box-shadow: 0 4px 15px rgba(165, 201, 202, 0.4);
+    }
+</style>
+</head>
+<body>
+
+<div id="setup-overlay">
+    <div class="setup-card">
+        <h3 style="color: #395B64; margin: 0;">校园信息录入</h3>
+        <input type="text" id="input-name" placeholder="输入你的名字 (如: 甜心)" value="小姐">
+        <p style="font-size: 12px; color: #999;">上传你的校园生活照（不上传默认为开拓者游戏内照片）</p>
+        <input type="file" id="input-avatar" accept="image/*" style="border:none; padding: 5px 0;">
+        <button class="final-btn" onclick="confirmSetup()" style="width:100%">确认进入校园</button>
+    </div>
+</div>
+
+<div id="container">
+    <div id="scene1" class="scene active">
+        <div class="header">CAMPUS MORNING / 走廊</div>
+        <div id="wallet-svg" onclick="scatterItems()">
+          <svg viewBox="0 0 200 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10 40C10 34.4772 14.4772 30 20 30H180C185.523 30 190 34.4772 190 40V130C190 135.523 185.523 140 180 140H20C14.4772 140 10 135.523 10 130V40Z" fill="#395B64"/>
+          <path d="M10 60H190V40C190 34.4772 185.523 30 180 30H20C14.4772 30 10 34.4772 10 40V60Z" fill="#2C3333"/>
+          <rect x="140" y="70" width="40" height="25" rx="4" fill="#A5C9CA"/>
+          <circle cx="160" cy="82.5" r="4" fill="#395B64"/>
+          </svg>
+        </div>
+        <div style="margin-top:30px; font-size:13px; color:#999; text-align:center;">（地上静静躺着一个深蓝色的皮质钱包）</div>
+        <div id="user-mutter" style="margin-top:10px; font-style:italic; text-align:center; padding:0 20px;"></div>
+    </div>
+
+    <div id="scene2" class="scene">
+        <div class="header">ITEMS SCATTERED / 散落的秘密</div>
+        <div id="items-layer"></div>
+        <div id="progress-tip" style="position:absolute; bottom:20px; font-size:12px; color:var(--school-blue);">点击物品查看详情 (0/6)</div>
+    </div>
+
+    <div id="detail-overlay" onclick="closeDetail()">
+        <div id="detail-content" class="detail-view"></div>
+        <div id="user-thought" class="thought-bubble"></div>
+        <div style="font-size:11px; color:#ccc; margin-top:10px;">点击空白处关闭</div>
+    </div>
+
+    <div id="theater" class="scene">
+        <div class="header">AFTERNOON ENCOUNTER / 遇见</div>
+        <div id="story-content" class="typing"></div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/pinyin-pro"></script>
+<script>
+    let userName = "箬云";
+    let userPinyin = "RUO YUN";
+    let userAvatar = "https://youke.xn--y7xa690gmna.cn/s1/2026/02/15/69915a96b1585.webp";
+    const aventurineAvatar = "https://youke.xn--y7xa690gmna.cn/s1/2026/02/15/69915a876b119.webp";
+
+    function confirmSetup() {
+        const nameInput = document.getElementById('input-name').value;
+        const avatarInput = document.getElementById('input-avatar').files[0];
+        
+        if (nameInput) {
+            userName = nameInput;
+            // 自动生成大写拼音
+            if(window.pinyinPro) {
+                userPinyin = pinyinPro.pinyin(userName, { toneType: 'none', nonZh: 'consecutive' }).toUpperCase();
+            }
+        }
+        
+        if (avatarInput) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                userAvatar = e.target.result;
+                finishSetup();
+            }
+            reader.readAsDataURL(avatarInput);
+        } else {
+            finishSetup();
+        }
+    }
+
+    function finishSetup() {
+        updateDynamicContent();
+        document.getElementById('setup-overlay').style.display = 'none';
+    }
+
+    function updateDynamicContent() {
+        itemsData[0].svg = `<svg viewBox="0 0 100 60"><rect width="100" height="60" rx="4" fill="#fff" stroke="#A5C9CA"/><image href="${aventurineAvatar}" x="5" y="5" width="30" height="40" preserveAspectRatio="xMidYMid slice" /><text x="40" y="20" font-size="6" fill="#395B64">xx中学</text><text x="40" y="30" font-size="5" fill="#395B64">姓名：砂金 (Aventurine)</text><text x="40" y="38" font-size="5" fill="#395B64">学号：05051010</text><text x="40" y="46" font-size="5" fill="#395B64">班级：三年二班</text></svg>`;
+        itemsData[2].svg = `<svg viewBox="0 0 100 30"><rect width="100" height="30" rx="2" fill="#E1F2F2" stroke="#A5C9CA" stroke-dasharray="2"/><text x="10" y="20" font-size="10" font-weight="bold" fill="#395B64">${userName} ${userPinyin}</text></svg>`;
+        itemsData[3].svg = `<svg viewBox="0 0 80 100"><rect width="80" height="100" fill="#fff" stroke="#ddd"/><image href="${userAvatar}" x="5" y="5" width="70" height="75" preserveAspectRatio="xMidYMid slice" /><text x="10" y="90" font-size="5" fill="#999">202X.05.05</text></svg>`;
+    }
+
+    let clickedCount = 0;
+    const totalItems = 6;
+    const itemsData = [
+        { id: 'stu_card', svg: '', thought: "真的是他的钱包……砂金同学，明明平时看起来那么精明稳重，怎么会把这么重要的东西弄丢。这张大头照拍得真端正，不过比起本人，还是少了点那种总是带着笑的生动感。" },
+        { id: 'name_tag_char', svg: `<svg viewBox="0 0 100 30"><rect width="100" height="30" rx="2" fill="#E1F2F2" stroke="#A5C9CA"/><text x="10" y="20" font-size="10" font-weight="bold" fill="#395B64">砂金 AVENTURINE</text></svg>`, thought: "名片后面还贴了一小张亮晶晶的贴纸，真是看不出来，这种充满个性的地方倒是很有他的风格。听说全校有一半的女生都想要他的名片当纪念，他却就这么随手揣在钱包里。" },
+        { id: 'name_tag_user', svg: '', thought: "诶？为什么……我的名片会在他的钱包夹层里？我明明前段时间就弄丢了，当时还在教室找了好久。边缘被磨得很圆滑，看起来像是被经常拿出来……他捡到了，为什么不还给我？" },
+        { id: 'photos', svg: '', note: "这张笑得很呆...但我很喜欢。", thought: "这不就是上周校奖学金颁奖典礼吗？照片里的我正抱着证书傻笑，镜头甚至还有点晃。这明显是偷拍的视角吧……背面这张手写的小字，他在想什么啊？" },
+        { id: 'receipt', svg: `<svg viewBox="0 0 60 100"><path d="M0 0H60V95L55 100L50 95L45 100L40 95L35 100L30 95L25 100L20 95L15 100L10 95L5 100L0 95V0Z" fill="#fff" stroke="#ddd"/><text x="5" y="15" font-size="4">SCHOOL STORE</text><text x="5" y="30" font-size="5">暖宝宝 x1</text><text x="5" y="40" font-size="5">热红糖水 x1</text></svg>`, note: "她今天脸色好苍白，希望这个有用。", thought: "我想起来了！上个月生理期痛得要命，课桌里突然出现的这些东西……我一直以为是三月七送来的。原来，那个在教室外路过的身影，是在观察我吗？" },
+        { id: 'button', svg: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#395B64"/><circle cx="15" cy="15" r="2" fill="#fff"/><circle cx="25" cy="15" r="2" fill="#fff"/><circle cx="15" cy="25" r="2" fill="#fff"/><circle cx="25" cy="25" r="2" fill="#fff"/></svg>`, thought: "这是...纽扣？不是上次那个傻b学校组织什么心理活动的纽扣吗他怎么会留下？？每个人给发了点材料，学校跟个神经病一样，说什么手工制品送给心爱的朋友。" }
+    ];
+
+    function scatterItems() {
+        document.getElementById('user-mutter').innerText = `${userName}：咦……？这是谁掉的钱包，深蓝色的，还有一股香水味……`;
+        setTimeout(() => {
+            document.getElementById('scene1').classList.remove('active');
+            document.getElementById('scene2').classList.add('active');
+            const layer = document.getElementById('items-layer');
+            itemsData.forEach((item, i) => {
+                const div = document.createElement('div');
+                div.className = 'scatter-item';
+                div.innerHTML = item.svg;
+                div.style.width = '70px';
+                div.style.left = (20 + Math.random() * 70) + '%';
+                div.style.top = (20 + Math.random() * 60) + '%';
+                div.style.transform = `rotate(${Math.random() * 360}deg)`;
+                div.onclick = () => showDetail(item, div);
+                layer.appendChild(div);
+                setTimeout(() => div.style.opacity = '1', i * 100);
+            });
+        }, 1200);
+    }
+
+    function showDetail(item, element) {
+        const overlay = document.getElementById('detail-overlay');
+        document.getElementById('detail-content').innerHTML = item.svg + (item.note ? `<div class="note">${item.note}</div>` : '');
+        document.getElementById('user-thought').innerText = item.thought;
+        overlay.style.display = 'flex';
+        
+        if (!element.hasAttribute('clicked')) {
+            element.setAttribute('clicked', 'true');
+            element.style.filter = 'grayscale(100%)';
+            clickedCount++;
+            document.getElementById('progress-tip').innerText = `点击物品查看详情 (${clickedCount}/${totalItems})`;
+            if (clickedCount === totalItems) {
+                const btn = document.createElement('button');
+                btn.className = 'final-btn';
+                btn.innerText = "同学……！";
+                btn.onclick = startTheater;
+                document.getElementById('scene2').appendChild(btn);
+            }
+        }
+    }
+
+    function closeDetail() { document.getElementById('detail-overlay').style.display = 'none'; }
+
+    function startTheater() {
+        document.getElementById('scene2').classList.remove('active');
+        document.getElementById('theater').classList.add('active');
+        const text = `
+放学后的夕阳将走廊拉得斜长，光影里，我拿着那个钱包，站在三年二班的后门。
+
+教室内，那个平时总是被人群簇拥的少年，此刻正独自弯着腰在课桌缝隙里焦急地寻找着什么。他那头总是打理得很完美的金发有些凌乱，额头上渗出了细密的汗珠。
+
+“砂金同学。”我站在门口，声音并不大，却让他整个人僵了一下。
+
+他直起腰，看到我手里的钱包时，先是露出了死里逃生般的庆幸，随即在对上我视线的瞬间，脸色以肉眼可见的速度红了起来。
+
+“${userName}同学……原来被你捡到了，真是太感谢了。”他走过来，手心在裤子上上蹭了蹭，才小心翼翼地接过钱包。
+
+我没有立刻离开，而是看着他，半晌才轻声开口：“那个……砂金同学，钱包里的东西，我都看见了。”
+
+他僵住了，那副优等生的从容瞬间崩塌。
+
+“包括我的名片，还有那颗纽扣。”
+
+“那、那是……”他垂下头，声音小得像蚊子哼，“对不起，我不是故意不还给你的。我只是……找不到合适的理由去跟你说话。我怕我一开口，就会表现得像个傻瓜。”
+
+这个在全校师生面前演讲都毫不怯场的学生，现在却低着头看着自己的脚尖，手指紧张地抠着钱包边缘。
+
+“如果你想还给我，”我朝他迈了一步，缩短了那段距离，“不一定非要找理由。比如，我们可以从‘一起去喝杯奶茶’开始认识一下？”
+
+他猛地抬起头，那双眼睛里迸发出的光亮比夕阳还要耀眼。
+
+“真的吗？！”他意识到自己声音太大了，又赶紧压低，语速极快地补充，“我觉得学校附近有家奶茶店做的奶茶很好喝的！如果你愿意的话，我可以……不，我的意思是，这是我的荣幸！”
+
+他终于又笑了起来带着一点傻气。
+
+“那么，”我朝他伸出手，“重新认识一下吧，暗恋我的砂金同学。”
+
+他握住我的手，掌心温热，甚至带着微微的颤意。
+
+“你好，${userName}同学。我是砂金，额...你的砂金。”
+        `;
+        let i = 0;
+        function type() {
+            if (i < text.length) {
+                document.getElementById('story-content').innerText += text.charAt(i);
+                i++;
+                document.getElementById('theater').scrollTop = document.getElementById('theater').scrollHeight;
+                setTimeout(type, 30);
+            }
+        }
+        type();
+    }
+</script>
+</body>
+</html>
